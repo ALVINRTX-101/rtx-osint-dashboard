@@ -72,15 +72,11 @@ No installation or build step. Either:
 
 1. Push this repository to GitHub.
 2. In the repo, go to **Settings → Pages**.
-3. Under **Build and deployment**, choose **GitHub Actions** as the source.
-   The included workflow (`.github/workflows/pages.yml`) then deploys the
-   site automatically on every push to `main` — or run it manually from the
-   **Actions** tab.
+3. Under **Build and deployment**, choose **Deploy from a branch**, select
+   your default branch (e.g. `main`) and the `/ (root)` folder, then save.
 4. Your dashboard will be live at
-   `https://<your-username>.github.io/<repo-name>/` within a minute or two.
-
-Prefer no Actions? Choose **Deploy from a branch** instead, select your
-default branch (e.g. `main`) and the `/ (root)` folder, then save.
+   `https://<your-username>.github.io/<repo-name>/` within a minute or two,
+   and redeploys automatically on every push to that branch.
 
 Because the app is a single static file, it also works on any static host
 (Netlify, Vercel, Cloudflare Pages, a plain web server, …).
