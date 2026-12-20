@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rtx OSINT Dashboard</title>
+<meta name="description" content="Rtx OSINT Dashboard — an all-in-one public-source reconnaissance tool for domains, IP addresses, usernames, email addresses and search dorks. Built by Rtx.">
+<meta name="author" content="Rtx">
+<meta property="og:title" content="Rtx OSINT Dashboard">
+<meta property="og:description" content="All-in-one public-source recon for domains, IPs, usernames, emails and search dorks. Single file, no API keys. Built by Rtx.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/banner.svg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='38' fill='none' stroke='%2322d3a5' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='9' fill='%2338bdf8'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#0a0e14; --bg2:#0f141d; --card:#121926; --card2:#161f30;
+    --border:#22304a; --text:#dbe4f0; --muted:#8b9bb4; --faint:#5c6d87;
+    --accent:#22d3a5; --accent2:#38bdf8; --warn:#fbbf24; --bad:#f87171; --good:#34d399;
+    --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:radial-gradient(1100px 500px at 50% -120px,#14233d 0%,var(--bg) 60%);color:var(--text);font-family:var(--sans);min-height:100vh;display:flex;flex-direction:column}
+  a{color:var(--accent2);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 18px;flex:1}
+
+  header{padding:42px 0 8px;text-align:center}
+  .logo{font-family:var(--mono);font-size:13px;letter-spacing:.35em;color:var(--accent);text-transform:uppercase}
+  h1{font-size:clamp(30px,5.5vw,46px);font-weight:800;letter-spacing:-.02em;margin:10px 0 6px}
+  h1 .rtx{color:var(--accent)}
+  .tagline{color:var(--muted);font-size:15px}
+  .tagline b{color:var(--text)}
+
+  .searchbox{margin:30px auto 0;max-width:760px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px}
+  .tab{background:var(--bg2);border:1px solid var(--border);color:var(--muted);border-radius:999px;padding:7px 16px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:var(--sans);transition:all .15s}
+  .tab:hover{color:var(--text);border-color:var(--accent)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#04241b}
+  .searchrow{display:flex;gap:10px}
+  #query{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--border);border-radius:11px;color:var(--text);font-family:var(--mono);font-size:16px;padding:14px 16px;outline:none}
+  #query:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(34,211,165,.18)}
+  #query::placeholder{color:var(--faint)}
+  #go{background:var(--accent);border:none;border-radius:11px;color:#04241b;font-weight:800;font-size:15px;padding:0 26px;cursor:pointer;font-family:var(--sans)}
+  #go:hover{filter:brightness(1.1)}
+  #go:disabled{opacity:.55;cursor:wait}
+  .hint{margin-top:11px;font-size:12.5px;color:var(--faint);text-align:center;font-family:var(--mono)}
+  .hint span{cursor:pointer;color:var(--muted)}
+  .hint span:hover{color:var(--accent)}
+
+  .toolbar{display:none;gap:10px;justify-content:flex-end;margin:22px 0 0;flex-wrap:wrap}
+  .toolbar.show{display:flex}
+  .btn{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:8px 15px;font-size:13px;font-weight:600;cursor:pointer;font-family:var(--sans)}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+
+  #status{margin:26px 0 0;font-family:var(--mono);font-size:13.5px;color:var(--muted);display:none}
+  #status.show{display:block}
+  .spinner{display:inline-block;width:13px;height:13px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  #results{margin:14px 0 10px;display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:820px){#results{grid-template-columns:1fr 1fr}.card.wide{grid-column:1/-1}}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;overflow:hidden}
+  .card h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .card h2 .src{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:400;color:var(--faint)}
+  .card .body{margin-top:13px;font-size:14px;line-height:1.55}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:5px 14px}
+  .kv dt{color:var(--muted);font-size:13px}
+  .kv dd{font-family:var(--mono);font-size:13px;word-break:break-all}
+  @media(max-width:520px){.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:5px 8px 5px 0;border-bottom:1px solid var(--border);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+  td{padding:6px 8px 6px 0;border-bottom:1px solid rgba(34,48,74,.5);vertical-align:top}
+  td.mono,th.mono{font-family:var(--mono);word-break:break-all}
+  .pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700;font-family:var(--mono)}
+  .pill.good{background:rgba(52,211,153,.15);color:var(--good)}
+  .pill.bad{background:rgba(248,113,113,.13);color:var(--bad)}
+  .pill.warn{background:rgba(251,191,36,.13);color:var(--warn)}
+  .pill.info{background:rgba(56,189,248,.13);color:var(--accent2)}
+  .err{color:var(--warn);font-size:13.5px}
+  .muted{color:var(--muted)} .small{font-size:12.5px}
+  .mono{font-family:var(--mono)}
+  .links{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:9px}
+  .linkbtn{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 13px;color:var(--text);font-size:13.5px;font-weight:600}
+  .linkbtn:hover{border-color:var(--accent);text-decoration:none;color:var(--accent)}
+  .linkbtn .arr{color:var(--faint);font-weight:400}
+  .dork{border:1px solid var(--border);background:var(--bg2);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+  .dork .q{font-family:var(--mono);font-size:13px;word-break:break-all}
+  .dork .meta{display:flex;gap:14px;margin-top:8px;font-size:12.5px;align-items:center;flex-wrap:wrap}
+  .dork .meta .lbl{color:var(--muted)}
+  .copybtn{background:none;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:3px 10px;font-size:12px;cursor:pointer;font-family:var(--sans)}
+  .copybtn:hover{color:var(--accent);border-color:var(--accent)}
+  .avatar{width:64px;height:64px;border-radius:12px;border:1px solid var(--border);float:right;margin:0 0 8px 14px}
+  .hostlist{font-family:var(--mono);font-size:12.5px;line-height:1.9;word-break:break-all;max-height:260px;overflow:auto}
+
+  .history{margin:34px 0 8px}
+  .history h3{font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);display:flex;align-items:center;gap:12px}
+  .history h3 button{margin-left:auto}
+  .histlist{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .histitem{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:999px;padding:6px 8px 6px 14px;font-family:var(--mono);font-size:13px;cursor:pointer;color:var(--text)}
+  .histitem:hover{border-color:var(--accent)}
+  .histitem .type{color:var(--accent);font-size:11px;text-transform:uppercase}
+  .histitem .del{background:none;border:none;color:var(--faint);cursor:pointer;font-size:14px;padding:0 4px;line-height:1}
+  .histitem .del:hover{color:var(--bad)}
+  .empty{color:var(--faint);font-size:13.5px;margin-top:10px}
+
+  .notice{margin:26px 0 0;background:rgba(251,191,36,.06);border:1px solid rgba(251,191,36,.3);border-radius:12px;padding:14px 17px;font-size:13px;color:#e7d9b4;line-height:1.6}
+  footer{margin-top:44px;border-top:1px solid var(--border);padding:22px 18px 30px;text-align:center;color:var(--muted);font-size:13.5px}
+  footer .built{color:var(--text);font-weight:700}
+  footer .mono{font-size:12px;color:var(--faint);display:block;margin-top:6px}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--card2);border:1px solid var(--accent);color:var(--text);border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;transition:transform .25s;z-index:50;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Public-Source Recon</div>
+    <h1><span class="rtx">Rtx</span> OSINT Dashboard</h1>
+    <p class="tagline">Domain, IP, username, email &amp; dork reconnaissance — <b>by Rtx</b></p>
+  </header>
+
+  <div class="searchbox">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-mode="auto">Auto-detect</button>
+      <button class="tab" data-mode="domain">Domain</button>
+      <button class="tab" data-mode="ip">IP</button>
+      <button class="tab" data-mode="username">Username</button>
+      <button class="tab" data-mode="email">Email</button>
+      <button class="tab" data-mode="dorks">Dorks</button>
+    </div>
+    <div class="searchrow">
+      <input id="query" type="text" placeholder="example.com · 8.8.8.8 · octocat · someone@example.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="go">Investigate</button>
+    </div>
+    <div class="hint">try:
+      <span data-ex="example.com">example.com</span> ·
+      <span data-ex="8.8.8.8">8.8.8.8</span> ·
+      <span data-ex="octocat">octocat</span> ·
+      <span data-ex="test@gmail.com">test@gmail.com</span>
+    </div>
+  </div>
+
+  <div class="toolbar" id="toolbar">
+    <button class="btn" id="copyReport">Copy Markdown report</button>
+    <button class="btn" id="downloadReport">Download .md report</button>
+  </div>
+
+  <div id="status"></div>
+  <main id="results"></main>
+
+  <section class="history">
+    <h3>Investigation history <button class="btn" id="clearHistory">Clear all</button></h3>
+    <div class="histlist" id="histlist"></div>
+    <p class="empty" id="histEmpty">Nothing yet — your investigations are saved locally in this browser only.</p>
+  </section>
+
+  <div class="notice">
+    <b>Responsible use:</b> this tool only queries public sources (DNS, RDAP/WHOIS, certificate transparency,
+    public APIs and search engines). Only investigate targets you own or have a legitimate reason to research,
+    and respect the terms of service of each source. A link or a generated query is a lead to verify manually — not proof.
+  </div>
+</div>
+
+<footer>
+  <span class="built">Built by Rtx</span> — Rtx OSINT Dashboard
+  <span class="mono">public sources only · runs entirely in your browser · no data is sent anywhere except the public APIs named on each card</span>
+</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Rtx OSINT Dashboard — built by Rtx
+   Single-file, client-side only. Public APIs, honest errors.
+   ============================================================ */
+const $ = (s) => document.querySelector(s);
+const resultsEl = $("#results"), statusEl = $("#status"), queryEl = $("#query");
+let mode = "auto";
+let lastReport = "", lastTarget = "";
+
+const PLACEHOLDERS = {
+  auto: "example.com · 8.8.8.8 · octocat · someone@example.com",
+  domain: "Enter a domain, e.g. example.com",
+  ip: "Enter an IPv4 or IPv6 address, e.g. 8.8.8.8",
+  username: "Enter a username, e.g. octocat",
+  email: "Enter an email address, e.g. someone@example.com",
+  dorks: "Enter a domain or keyword for dorks, e.g. example.com"
+};
+
+/* ---------- generic helpers ---------- */
+function esc(s){
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2200);
+}
+async function fetchJSON(url, opts, timeoutMs){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs || 12000);
+  try{
+    const res = await fetch(url, Object.assign({signal: ctrl.signal}, opts || {}));
+    let data = null;
+    try{ data = await res.json(); }catch(e){ /* non-JSON body */ }
+    return {status: res.status, ok: res.ok, data};
+  } finally { clearTimeout(timer); }
+}
+function errText(e){
+  if(e && e.name === "AbortError") return "request timed out";
+  return (e && e.message) ? e.message : "network/CORS error";
+}
+/* A report section: renders a card and records Markdown lines. */
+let reportSections = [];
+function addCard(title, source, bodyHTML, mdLines, wide){
+  const card = document.createElement("section");
+  card.className = "card" + (wide ? " wide" : "");
+  card.innerHTML = "<h2>" + esc(title) +
+    (source ? '<span class="src">source: ' + esc(source) + "</span>" : "") +
+    '</h2><div class="body">' + bodyHTML + "</div>";
+  resultsEl.appendChild(card);
+  reportSections.push("## " + title + (source ? "  \n_Source: " + source + "_" : "") +
+    "\n\n" + (mdLines || []).join("\n"));
+  return card;
+}
+function errorCard(title, source, message, extraHTML, wide){
+  return addCard(title, source,
+    '<p class="err">⚠ ' + esc(message) + "</p>" + (extraHTML || ""),
+    ["- ⚠ " + message], wide);
+}
+function kvHTML(pairs){
+  return '<dl class="kv">' + pairs.filter(p => p[1] !== "" && p[1] != null)
+    .map(p => "<dt>" + esc(p[0]) + "</dt><dd>" + p[1] + "</dd>").join("") + "</dl>";
+}
+function kvMD(pairs){
+  return pairs.filter(p => p[1] !== "" && p[1] != null)
+    .map(p => "- **" + p[0] + ":** " + String(p[1]).replace(/<[^>]*>/g, ""));
+}
+function linkButtons(links){
+  return '<div class="links">' + links.map(l =>
+    '<a class="linkbtn" target="_blank" rel="noopener noreferrer" href="' + esc(l[1]) + '">' +
+    esc(l[0]) + '<span class="arr">↗</span></a>').join("") + "</div>";
+}
+function linkMD(links){ return links.map(l => "- [" + l[0] + "](" + l[1] + ")"); }
+
+/* ---------- detection & validation ---------- */
+function detectType(q){
+  q = q.trim();
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(q)) return "email";
+  if(isIPv4(q) || isIPv6(q)) return "ip";
+  if(isDomain(q)) return "domain";
+  return "username";
+}
+function isIPv4(q){
+  const m = q.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  return !!m && m.slice(1).every(n => Number(n) <= 255);
+}
+function isIPv6(q){ return /^[0-9a-fA-F:]+$/.test(q) && q.includes(":") && q.split(":").length >= 3; }
+function isDomain(q){
+  return /^(?=.{4,253}$)([a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)+[a-zA-Z]{2,63}$/.test(q);
+}
+function cleanDomain(q){
+  return q.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, "");
+}
+
+/* ---------- DNS over HTTPS (Cloudflare) ---------- */
+async function doh(name, type){
+  const url = "https://cloudflare-dns.com/dns-query?name=" +
+    encodeURIComponent(name) + "&type=" + encodeURIComponent(type);
+  const r = await fetchJSON(url, {headers: {"Accept": "application/dns-json"}});
+  if(!r.ok || !r.data) throw new Error("DNS-over-HTTPS returned HTTP " + r.status);
+  return (r.data.Answer || []).map(a => ({data: a.data, ttl: a.TTL}));
+}
+function reverseName(ip){
+  if(isIPv4(ip)) return ip.split(".").reverse().join(".") + ".in-addr.arpa";
+  // IPv6: expand and reverse nibbles
+  let [head, tail] = ip.split("::");
+  let parts = (head ? head.split(":") : []).filter(Boolean);
+  let tailParts = (tail ? tail.split(":") : []).filter(Boolean);
+  while(parts.length + tailParts.length < 8) parts.push("0");
+  const full = parts.concat(tailParts).map(p => p.padStart(4, "0")).join("");
+  return full.split("").reverse().join(".") + ".ip6.arpa";
+}
+
+/* ---------- RDAP helpers ---------- */
+function rdapEntity(entities, role){
+  for(const e of entities || []){
+    if((e.roles || []).includes(role)){
+      let name = "", email = "";
+      const v = e.vcardArray && e.vcardArray[1];
+      if(Array.isArray(v)) for(const row of v){
+        if(row[0] === "fn") name = row[3];
+        if(row[0] === "email") email = row[3];
+      }
+      return {name, email, handle: e.handle || ""};
+    }
+  }
+  return null;
+}
+function rdapEvents(events){
+  const out = {};
+  for(const ev of events || []) out[ev.eventAction] = (ev.eventDate || "").slice(0, 10);
+  return out;
+}
+
+/* ============================================================
+   MODULE: Domain
+   ============================================================ */
+async function runDomain(domain){
+  const types = ["A","AAAA","MX","NS","TXT","CNAME","SOA"];
+  const dnsP = Promise.allSettled(types.map(t => doh(domain, t)));
+  const rdapP = fetchJSON("https://rdap.org/domain/" + encodeURIComponent(domain));
+  const crtP = fetchJSON("https://crt.sh/?q=" + encodeURIComponent("%." + domain) + "&output=json", {}, 20000);
+
+  // DNS card
+  try{
+    const settled = await dnsP;
+    let rows = "", md = [], any = false;
+    settled.forEach((s, i) => {
+      const t = types[i];
+      if(s.status === "fulfilled" && s.value.length){
+        any = true;
+        for(const rec of s.value){
+          rows += '<tr><td class="mono">' + t + '</td><td class="mono">' + esc(rec.data) +
+                  '</td><td class="mono">' + esc(rec.ttl) + "</td></tr>";
+          md.push("- " + t + " `" + rec.data + "` (TTL " + rec.ttl + ")");
+        }
+      } else if(s.status === "rejected"){
+        rows += '<tr><td class="mono">' + t + '</td><td class="err" colspan="2">lookup failed: ' +
+                esc(errText(s.reason)) + "</td></tr>";
+        md.push("- " + t + " lookup failed: " + errText(s.reason));
+      }
+    });
+    addCard("DNS records — " + domain, "Cloudflare DNS-over-HTTPS",
+      any || rows ? "<table><tr><th>Type</th><th>Value</th><th>TTL</th></tr>" + rows + "</table>"
+                  : '<p class="muted">No DNS records returned for this domain.</p>',
+      md.length ? md : ["- No DNS records returned."], true);
+  }catch(e){
+    errorCard("DNS records — " + domain, "Cloudflare DNS-over-HTTPS",
+      "DNS lookup failed: " + errText(e), "", true);
+  }
+
+  // RDAP card
+  try{
+    const r = await rdapP;
+    if(r.status === 404) throw new Error("domain not found in RDAP (unregistered or no RDAP service for this TLD)");
+    if(!r.ok || !r.data) throw new Error("RDAP returned HTTP " + r.status);
+    const d = r.data, ev = rdapEvents(d.events);
+    const registrar = rdapEntity(d.entities, "registrar");
+    const pairs = [
+      ["Domain", esc(d.ldhName || domain)],
+      ["Registrar", registrar ? esc(registrar.name || registrar.handle) : ""],
+      ["Registered", esc(ev.registration || "")],
+      ["Expires", esc(ev.expiration || "")],
+      ["Last changed", esc(ev["last changed"] || "")],
+      ["Status", (d.status || []).map(s => '<span class="pill info">' + esc(s) + "</span>").join(" ")],
+      ["Nameservers", (d.nameservers || []).map(n => esc(n.ldhName)).join("<br>")],
+      ["DNSSEC", d.secureDNS ? (d.secureDNS.delegationSigned ? "signed" : "not signed") : ""]
+    ];
+    addCard("Registration (RDAP/WHOIS)", "rdap.org", kvHTML(pairs), kvMD(pairs));
+  }catch(e){
+    errorCard("Registration (RDAP/WHOIS)", "rdap.org", "RDAP lookup failed: " + errText(e));
+  }
+
+  // Certificate transparency card
+  const crtLink = "https://crt.sh/?q=" + encodeURIComponent("%." + domain);
+  try{
+    const r = await crtP;
+    if(!r.ok || !Array.isArray(r.data)) throw new Error("crt.sh returned HTTP " + r.status);
+    const hosts = new Set(), issuers = new Set();
+    for(const c of r.data){
+      String(c.name_value || "").split("\n").forEach(h => hosts.add(h.trim().toLowerCase()));
+      if(c.issuer_name) issuers.add(c.issuer_name);
+    }
+    const hostList = [...hosts].sort();
+    addCard("Certificates & subdomains", "crt.sh (certificate transparency)",
+      kvHTML([["Certificates found", String(r.data.length)],
+              ["Unique hostnames", String(hostList.length)],
+              ["Issuers", String(issuers.size)]]) +
+      '<div class="hostlist" style="margin-top:12px">' +
+        hostList.slice(0, 60).map(esc).join("<br>") +
+        (hostList.length > 60 ? '<br><span class="muted">…and ' + (hostList.length - 60) + " more — see crt.sh</span>" : "") +
+      "</div>",
+      ["- Certificates found: " + r.data.length, "- Unique hostnames: " + hostList.length]
+        .concat(hostList.slice(0, 60).map(h => "  - `" + h + "`")));
+  }catch(e){
+    errorCard("Certificates & subdomains", "crt.sh (certificate transparency)",
+      "crt.sh could not be read from the browser (" + errText(e) + "). This is usually a CORS or rate-limit block, not a result.",
+      '<p style="margin-top:10px"><a target="_blank" rel="noopener noreferrer" href="' + esc(crtLink) + '">Check manually on crt.sh ↗</a></p>');
+  }
+
+  // Manual-check links
+  const links = [
+    ["urlscan.io search", "https://urlscan.io/search/#domain%3A" + encodeURIComponent(domain)],
+    ["Wayback Machine", "https://web.archive.org/web/*/" + encodeURIComponent(domain)],
+    ["Security Headers", "https://securityheaders.com/?q=" + encodeURIComponent(domain) + "&followRedirects=on"],
+    ["SSL Labs test", "https://www.ssllabs.com/ssltest/analyze.html?d=" + encodeURIComponent(domain)],
+    ["VirusTotal", "https://www.virustotal.com/gui/domain/" + encodeURIComponent(domain)],
+    ["Shodan", "https://www.shodan.io/search?query=hostname%3A" + encodeURIComponent(domain)],
+    ["crt.sh", crtLink],
+    ["Google Safe Browsing", "https://transparencyreport.google.com/safe-browsing/search?url=" + encodeURIComponent(domain)]
+  ];
+  addCard("Verify manually", "external tools (open in new tab)",
+    '<p class="muted small" style="margin-bottom:12px">These services do not offer a free browser-readable API, so they are links to check yourself — no results are claimed here.</p>' + linkButtons(links),
+    linkMD(links), true);
+}
+
+/* ============================================================
+   MODULE: IP
+   ============================================================ */
+async function runIP(ip){
+  const geoP = fetchJSON("https://ipwho.is/" + encodeURIComponent(ip));
+  const ptrP = doh(reverseName(ip), "PTR").catch(e => ({__err: e}));
+  const rdapP = fetchJSON("https://rdap.org/ip/" + encodeURIComponent(ip));
+
+  try{
+    const r = await geoP;
+    if(!r.ok || !r.data || r.data.success === false)
+      throw new Error((r.data && r.data.message) || ("ipwho.is returned HTTP " + r.status));
+    const d = r.data, c = d.connection || {}, tz = d.timezone || {};
+    const pairs = [
+      ["IP", esc(d.ip || ip)],
+      ["Type", esc(d.type || "")],
+      ["City / Region", esc([d.city, d.region].filter(Boolean).join(", "))],
+      ["Country", esc((d.country || "") + (d.country_code ? " (" + d.country_code + ")" : ""))],
+      ["Coordinates", (d.latitude != null)
+        ? esc(d.latitude + ", " + d.longitude) +
+          ' · <a target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/?mlat=' +
+          encodeURIComponent(d.latitude) + "&mlon=" + encodeURIComponent(d.longitude) + '#map=11/' +
+          encodeURIComponent(d.latitude) + "/" + encodeURIComponent(d.longitude) + '">map ↗</a>' : ""],
+      ["ASN", c.asn ? esc("AS" + c.asn) : ""],
+      ["ISP", esc(c.isp || "")],
+      ["Organisation", esc(c.org || "")],
+      ["Timezone", esc(tz.id || "")]
+    ];
+    addCard("Geolocation & network", "ipwho.is",
+      kvHTML(pairs) + '<p class="muted small" style="margin-top:10px">IP geolocation is approximate (often the ISP’s registered location, not the device).</p>',
+      kvMD(pairs));
+  }catch(e){
+    errorCard("Geolocation & network", "ipwho.is", "Lookup failed: " + errText(e));
+  }
+
+  const ptr = await ptrP;
+  if(ptr && ptr.__err){
+    errorCard("Reverse DNS (PTR)", "Cloudflare DNS-over-HTTPS", "PTR lookup failed: " + errText(ptr.__err));
+  }else if(ptr.length){
+    addCard("Reverse DNS (PTR)", "Cloudflare DNS-over-HTTPS",
+      kvHTML(ptr.map((p, i) => ["PTR" + (ptr.length > 1 ? " " + (i + 1) : ""), esc(p.data)])),
+      ptr.map(p => "- PTR `" + p.data + "`"));
+  }else{
+    addCard("Reverse DNS (PTR)", "Cloudflare DNS-over-HTTPS",
+      '<p class="muted">No PTR record published for this address.</p>', ["- No PTR record published."]);
+  }
+
+  try{
+    const r = await rdapP;
+    if(r.status === 404) throw new Error("no RDAP record found for this address");
+    if(!r.ok || !r.data) throw new Error("RDAP returned HTTP " + r.status);
+    const d = r.data, ev = rdapEvents(d.events);
+    const abuse = rdapEntity(d.entities, "abuse");
+    const registrant = rdapEntity(d.entities, "registrant");
+    const pairs = [
+      ["Network", esc(d.name || "")],
+      ["Handle", esc(d.handle || "")],
+      ["Range", esc([d.startAddress, d.endAddress].filter(Boolean).join(" – "))],
+      ["Country", esc(d.country || "")],
+      ["Registered", esc(ev.registration || "")],
+      ["Last changed", esc(ev["last changed"] || "")],
+      ["Status", (d.status || []).map(s => '<span class="pill info">' + esc(s) + "</span>").join(" ")],
+      ["Registrant", registrant ? esc(registrant.name) : ""],
+      ["Abuse contact", abuse ? esc([abuse.name, abuse.email].filter(Boolean).join(" · ")) : ""]
+    ];
+    addCard("Network registration (RDAP)", "rdap.org", kvHTML(pairs), kvMD(pairs));
+  }catch(e){
+    errorCard("Network registration (RDAP)", "rdap.org", "RDAP lookup failed: " + errText(e));
+  }
+
+  const links = [
+    ["Shodan host", "https://www.shodan.io/host/" + encodeURIComponent(ip)],
+    ["VirusTotal", "https://www.virustotal.com/gui/ip-address/" + encodeURIComponent(ip)],
+    ["AbuseIPDB", "https://www.abuseipdb.com/check/" + encodeURIComponent(ip)],
+    ["GreyNoise", "https://viz.greynoise.io/ip/" + encodeURIComponent(ip)],
+    ["Censys", "https://search.censys.io/hosts/" + encodeURIComponent(ip)],
+    ["urlscan.io", "https://urlscan.io/search/#ip%3A" + encodeURIComponent(ip)]
+  ];
+  addCard("Verify manually", "external tools (open in new tab)",
+    '<p class="muted small" style="margin-bottom:12px">Links to check yourself — no results are claimed here.</p>' + linkButtons(links),
+    linkMD(links), true);
+}
+
+/* ============================================================
+   MODULE: Username
+   ============================================================ */
+const MANUAL_PLATFORMS = [
+  ["GitLab", u => "https://gitlab.com/" + u],
+  ["X (Twitter)", u => "https://x.com/" + u],
+  ["Instagram", u => "https://www.instagram.com/" + u + "/"],
+  ["Reddit", u => "https://www.reddit.com/user/" + u],
+  ["YouTube", u => "https://www.youtube.com/@" + u],
+  ["TikTok", u => "https://www.tiktok.com/@" + u],
+  ["Twitch", u => "https://www.twitch.tv/" + u],
+  ["Steam", u => "https://steamcommunity.com/id/" + u],
+  ["Medium", u => "https://medium.com/@" + u],
+  ["Keybase", u => "https://keybase.io/" + u],
+  ["Telegram", u => "https://t.me/" + u],
+  ["Pinterest", u => "https://www.pinterest.com/" + u + "/"],
+  ["Spotify", u => "https://open.spotify.com/user/" + u],
+  ["SoundCloud", u => "https://soundcloud.com/" + u],
+  ["Behance", u => "https://www.behance.net/" + u],
+  ["Dribbble", u => "https://dribbble.com/" + u],
+  ["LinkedIn", u => "https://www.linkedin.com/in/" + u],
+  ["Facebook", u => "https://www.facebook.com/" + u],
+  ["Threads", u => "https://www.threads.net/@" + u],
+  ["Snapchat", u => "https://www.snapchat.com/add/" + u],
+  ["Bluesky", u => "https://bsky.app/profile/" + u],
+  ["Codepen", u => "https://codepen.io/" + u],
+  ["Replit", u => "https://replit.com/@" + u],
+  ["Product Hunt", u => "https://www.producthunt.com/@" + u]
+];
+async function confirmedCheck(name, url, profileUrl, describe){
+  try{
+    const r = await fetchJSON(url, {headers: {"Accept": "application/json"}});
+    if(r.status === 404) return {name, state: "notfound", profileUrl, detail: "No account with this username."};
+    if(r.status === 403 || r.status === 429) return {name, state: "unknown", profileUrl, detail: "Rate-limited by the API (HTTP " + r.status + ") — unknown, check manually."};
+    if(!r.ok || !r.data) return {name, state: "unknown", profileUrl, detail: "API returned HTTP " + r.status + " — unknown, check manually."};
+    return {name, state: "found", profileUrl, detail: describe(r.data)};
+  }catch(e){
+    return {name, state: "unknown", profileUrl, detail: "Check failed (" + errText(e) + ") — unknown, check manually."};
+  }
+}
+async function runUsername(raw){
+  const u = raw.trim().replace(/^@/, "");
+  const enc = encodeURIComponent(u);
+  const checks = await Promise.all([
+    confirmedCheck("GitHub", "https://api.github.com/users/" + enc, "https://github.com/" + enc,
+      d => [d.name, d.public_repos + " public repos", d.followers + " followers",
+            d.created_at ? "joined " + d.created_at.slice(0, 10) : ""].filter(Boolean).join(" · ")),
+    confirmedCheck("dev.to", "https://dev.to/api/users/by_username?url=" + enc, "https://dev.to/" + enc,
+      d => [d.name, d.joined_at ? "joined " + d.joined_at : ""].filter(Boolean).join(" · ") || "Account exists."),
+    confirmedCheck("Hacker News", "https://hn.algolia.com/api/v1/users/" + enc,
+      "https://news.ycombinator.com/user?id=" + enc,
+      d => [d.karma != null ? d.karma + " karma" : "",
+            d.created_at ? "joined " + String(d.created_at).slice(0, 10) : ""].filter(Boolean).join(" · ") || "Account exists.")
+  ]);
+  const pill = {found: '<span class="pill good">found</span>',
+                notfound: '<span class="pill bad">not found</span>',
+                unknown: '<span class="pill warn">unknown</span>'};
+  const rows = checks.map(c =>
+    "<tr><td><b>" + esc(c.name) + '</b></td><td>' + pill[c.state] +
+    '</td><td>' + esc(c.detail) + '</td><td><a target="_blank" rel="noopener noreferrer" href="' +
+    esc(c.profileUrl) + '">profile ↗</a></td></tr>').join("");
+  addCard("Confirmed checks — @" + u, "GitHub / dev.to / Hacker News public APIs",
+    "<table><tr><th>Platform</th><th>Result</th><th>Detail</th><th></th></tr>" + rows + "</table>" +
+    '<p class="muted small" style="margin-top:10px">“Unknown” means the check could not be completed (timeout or rate limit) — it is not a guess either way. A matching username does not prove it is the same person.</p>',
+    checks.map(c => "- **" + c.name + ":** " + c.state + " — " + c.detail + " (" + c.profileUrl + ")"), true);
+
+  const links = MANUAL_PLATFORMS.map(p => [p[0], p[1](enc)]);
+  addCard("Verify manually (" + links.length + " platforms)", "profile links",
+    '<p class="muted small" style="margin-bottom:12px">These platforms block reliable browser-side checks, so these are profile links to open and verify yourself. A page loading does not by itself confirm the account is your target.</p>' + linkButtons(links),
+    linkMD(links), true);
+}
+
+/* ============================================================
+   MODULE: Email
+   ============================================================ */
+async function sha256Hex(text){
+  if(!(window.crypto && crypto.subtle)) return null;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function imageExists(url){
+  return new Promise(resolve => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(null), 8000);
+    img.onload = () => { clearTimeout(timer); resolve(true); };
+    img.onerror = () => { clearTimeout(timer); resolve(false); };
+    img.src = url;
+  });
+}
+async function runEmail(email){
+  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  const domain = email.split("@")[1] ? cleanDomain(email.split("@")[1]) : "";
+  addCard("Format check", "local validation",
+    kvHTML([["Address", esc(email)],
+            ["Format", valid ? '<span class="pill good">valid format</span>' : '<span class="pill bad">invalid format</span>'],
+            ["Domain", esc(domain)]]) +
+    '<p class="muted small" style="margin-top:10px">A valid format does not prove the mailbox exists.</p>',
+    ["- Address: `" + email + "`", "- Format: " + (valid ? "valid" : "invalid"), "- Domain: `" + domain + "`"]);
+  if(!valid || !domain) return;
+
+  const [mx, txt, dmarc] = await Promise.allSettled([
+    doh(domain, "MX"), doh(domain, "TXT"), doh("_dmarc." + domain, "TXT")
+  ]);
+  function dnsLine(label, settled, filterFn){
+    if(settled.status === "rejected")
+      return [label, '<span class="pill warn">unknown</span> lookup failed: ' + esc(errText(settled.reason))];
+    const recs = settled.value.map(r => r.data.replace(/^"|"$/g, ""))
+      .filter(filterFn || (() => true));
+    if(!recs.length) return [label, '<span class="pill bad">none found</span>'];
+    return [label, recs.map(esc).join("<br>")];
+  }
+  const pairs = [
+    dnsLine("MX (mail servers)", mx),
+    dnsLine("SPF", txt, v => /^v=spf1/i.test(v)),
+    dnsLine("DMARC", dmarc, v => /^v=DMARC1/i.test(v))
+  ];
+  addCard("Domain mail setup — " + domain, "Cloudflare DNS-over-HTTPS",
+    kvHTML(pairs), kvMD(pairs));
+
+  // Gravatar (SHA-256 hash of the normalised address; d=404 probe)
+  try{
+    const hash = await sha256Hex(email.trim().toLowerCase());
+    if(!hash) throw new Error("Web Crypto unavailable in this context");
+    const avatarUrl = "https://www.gravatar.com/avatar/" + hash + "?s=128&d=404";
+    const exists = await imageExists(avatarUrl);
+    if(exists === true){
+      addCard("Gravatar", "gravatar.com",
+        '<img class="avatar" alt="Gravatar avatar" src="' + esc(avatarUrl) + '">' +
+        '<p><span class="pill good">profile image found</span></p>' +
+        '<p class="muted small" style="margin-top:8px">Someone registered this address (or an alias hashing to it) with Gravatar. ' +
+        '<a target="_blank" rel="noopener noreferrer" href="https://gravatar.com/' + esc(hash) + '">View profile ↗</a></p>',
+        ["- Gravatar profile image found: https://gravatar.com/" + hash]);
+    }else if(exists === false){
+      addCard("Gravatar", "gravatar.com",
+        '<p><span class="pill bad">no Gravatar found</span></p>' +
+        '<p class="muted small" style="margin-top:8px">No Gravatar is registered for this address.</p>',
+        ["- No Gravatar found."]);
+    }else{
+      errorCard("Gravatar", "gravatar.com", "Gravatar check timed out — unknown.");
+    }
+  }catch(e){
+    errorCard("Gravatar", "gravatar.com", "Gravatar check could not run: " + errText(e));
+  }
+
+  const links = [
+    ["Have I Been Pwned", "https://haveibeenpwned.com/account/" + encodeURIComponent(email)],
+    ["Firefox Monitor", "https://monitor.mozilla.org/"],
+    ["Epieos (email OSINT)", "https://epieos.com/"],
+    ["Hunter domain search", "https://hunter.io/domain-search/" + encodeURIComponent(domain)]
+  ];
+  addCard("Breach & exposure checks — verify manually", "external tools (open in new tab)",
+    '<p class="muted small" style="margin-bottom:12px">Breach databases require their own lookup (and often an account or API key), so no breach result is claimed here — check the address yourself:</p>' + linkButtons(links),
+    linkMD(links), true);
+}
+
+/* ============================================================
+   MODULE: Dorks
+   ============================================================ */
+function dorkQueries(input){
+  const q = input.trim();
+  const isDom = isDomain(cleanDomain(q));
+  const site = isDom ? "site:" + cleanDomain(q) : '"' + q + '"';
+  const term = isDom ? cleanDomain(q) : '"' + q + '"';
+  return [
+    ["Indexed pages", site],
+    ["Subdomains", isDom ? "site:*." + cleanDomain(q) + " -www" : term + " subdomain"],
+    ["Login / admin pages", site + " (inurl:login OR inurl:admin OR inurl:signin)"],
+    ["Directory listings", site + ' intitle:"index of"'],
+    ["Documents (PDF/DOC/XLS)", site + " (filetype:pdf OR filetype:doc OR filetype:docx OR filetype:xls OR filetype:xlsx)"],
+    ["Spreadsheets & CSVs", site + " (filetype:csv OR filetype:xlsx)"],
+    ["Config files", site + " (filetype:env OR filetype:ini OR filetype:cfg OR filetype:conf)"],
+    ["Backup files", site + " (filetype:bak OR filetype:backup OR filetype:old OR filetype:zip OR filetype:sql)"],
+    ["Exposed databases / dumps", site + ' (filetype:sql OR intext:"INSERT INTO" OR intext:"CREATE TABLE")'],
+    ["Error messages", site + ' (intext:"SQL syntax" OR intext:"Fatal error" OR intext:"stack trace")'],
+    ["Email addresses", isDom ? 'intext:"@' + cleanDomain(q) + '"' : term + " email"],
+    ["API keys / secrets mentions", site + ' (intext:"api_key" OR intext:"apikey" OR intext:"secret_key" OR intext:"access_token")'],
+    ["Public code mentions", term + " (site:github.com OR site:gitlab.com OR site:pastebin.com)"],
+    ["Cloud storage buckets", term + " (site:s3.amazonaws.com OR site:storage.googleapis.com OR site:blob.core.windows.net)"],
+    ["WordPress footprint", site + " (inurl:wp-content OR inurl:wp-admin OR inurl:wp-json)"],
+    ["Cached / archived mentions", term + " (site:web.archive.org OR site:archive.today)"]
+  ];
+}
+function runDorks(input){
+  const dorks = dorkQueries(input);
+  const html = dorks.map((d, i) =>
+    '<div class="dork"><div class="q">' + esc(d[1]) + '</div>' +
+    '<div class="meta"><span class="lbl">' + esc(d[0]) + "</span>" +
+    '<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=' + encodeURIComponent(d[1]) + '">Google ↗</a>' +
+    '<a target="_blank" rel="noopener noreferrer" href="https://www.bing.com/search?q=' + encodeURIComponent(d[1]) + '">Bing ↗</a>' +
+    '<a target="_blank" rel="noopener noreferrer" href="https://duckduckgo.com/?q=' + encodeURIComponent(d[1]) + '">DuckDuckGo ↗</a>' +
+    '<button class="copybtn" data-copy="' + i + '">Copy query</button></div></div>').join("");
+  const card = addCard("Search dorks — " + input.trim(), "generated locally",
+    '<p class="muted small" style="margin-bottom:14px">' + dorks.length +
+    ' ready-to-run queries. Results depend on what search engines have indexed; finding a query result is a lead to verify, and only use what you are authorised to access.</p>' + html,
+    dorks.map(d => "- **" + d[0] + ":** `" + d[1] + "`"), true);
+  card.querySelectorAll("[data-copy]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try{ await navigator.clipboard.writeText(dorks[Number(btn.dataset.copy)][1]); toast("Query copied"); }
+      catch(e){ toast("Copy failed — select the query manually"); }
+    });
+  });
+}
+
+/* ============================================================
+   History (localStorage)
+   ============================================================ */
+const HIST_KEY = "rtx-osint-history";
+function loadHistory(){
+  try{ return JSON.parse(localStorage.getItem(HIST_KEY)) || []; }catch(e){ return []; }
+}
+function saveHistory(list){
+  try{ localStorage.setItem(HIST_KEY, JSON.stringify(list.slice(0, 30))); }catch(e){ /* storage unavailable */ }
+}
+function renderHistory(){
+  const list = loadHistory();
+  $("#histEmpty").style.display = list.length ? "none" : "block";
+  $("#clearHistory").style.display = list.length ? "" : "none";
+  $("#histlist").innerHTML = list.map((h, i) =>
+    '<span class="histitem" data-run="' + i + '" title="Re-run"><span class="type">' + esc(h.type) +
+    "</span>" + esc(h.query) + '<button class="del" data-del="' + i + '" title="Delete">×</button></span>').join("");
+  document.querySelectorAll("[data-run]").forEach(el =>
+    el.addEventListener("click", (ev) => {
+      if(ev.target.dataset.del !== undefined) return;
+      const h = loadHistory()[Number(el.dataset.run)];
+      if(h){ queryEl.value = h.query; setMode(h.type); investigate(); }
+    }));
+  document.querySelectorAll("[data-del]").forEach(el =>
+    el.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const list2 = loadHistory(); list2.splice(Number(el.dataset.del), 1);
+      saveHistory(list2); renderHistory();
+    }));
+}
+function pushHistory(query, type){
+  const list = loadHistory().filter(h => !(h.query === query && h.type === type));
+  list.unshift({query, type, ts: Date.now()});
+  saveHistory(list); renderHistory();
+}
+$("#clearHistory").addEventListener("click", () => { saveHistory([]); renderHistory(); toast("History cleared"); });
+
+/* ============================================================
+   Main flow
+   ============================================================ */
+function setMode(m){
+  mode = m;
+  document.querySelectorAll("#tabs .tab").forEach(t =>
+    t.classList.toggle("active", t.dataset.mode === m));
+  queryEl.placeholder = PLACEHOLDERS[m] || PLACEHOLDERS.auto;
+}
+document.querySelectorAll("#tabs .tab").forEach(t =>
+  t.addEventListener("click", () => { setMode(t.dataset.mode); queryEl.focus(); }));
+document.querySelectorAll("[data-ex]").forEach(el =>
+  el.addEventListener("click", () => { setMode("auto"); queryEl.value = el.dataset.ex; investigate(); }));
+
+async function investigate(){
+  const raw = queryEl.value.trim();
+  if(!raw){ toast("Enter a domain, IP, username or email first"); queryEl.focus(); return; }
+  const type = mode === "auto" ? detectType(raw) : mode;
+  let target = raw;
+  if(type === "domain") target = cleanDomain(raw);
+  if(type === "username") target = raw.replace(/^@/, "");
+  if(type === "email") target = raw.toLowerCase();
+
+  // Validate where the type demands it, with an honest message.
+  if(type === "domain" && !isDomain(target)){ toast("That does not look like a valid domain"); return; }
+  if(type === "ip" && !isIPv4(target) && !isIPv6(target)){ toast("That does not look like a valid IP address"); return; }
+
+  lastTarget = target;
+  reportSections = [];
+  resultsEl.innerHTML = "";
+  $("#toolbar").classList.remove("show");
+  statusEl.className = "show";
+  statusEl.innerHTML = '<span class="spinner"></span>Investigating <b>' + esc(target) +
+    "</b> as " + esc(type) + " — querying public sources…";
+  $("#go").disabled = true;
+  pushHistory(target, type);
+
+  try{
+    if(type === "domain") await runDomain(target);
+    else if(type === "ip") await runIP(target);
+    else if(type === "username") await runUsername(target);
+    else if(type === "email") await runEmail(target);
+    else if(type === "dorks") runDorks(target);
+  }catch(e){
+    errorCard("Investigation error", "", "Something unexpected failed: " + errText(e), "", true);
+  }finally{
+    $("#go").disabled = false;
+    statusEl.innerHTML = "Done — " + esc(type) + " investigation of <b>" + esc(target) +
+      "</b>. Sources are named on each card; “unknown” means a check could not be completed.";
+    lastReport = "# Rtx OSINT Dashboard — report\n\n" +
+      "- **Target:** `" + target + "`\n- **Type:** " + type +
+      "\n- **Generated:** " + new Date().toISOString() +
+      "\n- **Tool:** Rtx OSINT Dashboard (built by Rtx) — public sources only\n\n" +
+      reportSections.join("\n\n") + "\n";
+    $("#toolbar").classList.add("show");
+  }
+}
+$("#go").addEventListener("click", investigate);
+queryEl.addEventListener("keydown", (e) => { if(e.key === "Enter") investigate(); });
+
+$("#copyReport").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText(lastReport); toast("Markdown report copied"); }
+  catch(e){ toast("Copy failed in this browser — use Download instead"); }
+});
+$("#downloadReport").addEventListener("click", () => {
+  const blob = new Blob([lastReport], {type: "text/markdown"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "rtx-osint-" + lastTarget.replace(/[^a-z0-9.-]+/gi, "_") + ".md";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("Report downloaded");
+});
+
+renderHistory();
+queryEl.focus();
+</script>
+</body>
+</html>
