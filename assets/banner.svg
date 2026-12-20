@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="-10%" r="90%">
+      <stop offset="0%" stop-color="#14233d"/>
+      <stop offset="60%" stop-color="#0a0e14"/>
+    </radialGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#22d3a5"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#glow)"/>
+  <g stroke="#22304a" stroke-width="1" opacity="0.45">
+    <path d="M0 128H1280M0 256H1280M0 384H1280M0 512H1280"/>
+    <path d="M256 0V640M512 0V640M768 0V640M1024 0V640"/>
+  </g>
+  <circle cx="640" cy="218" r="86" fill="none" stroke="url(#accent)" stroke-width="3" opacity="0.9"/>
+  <circle cx="640" cy="218" r="52" fill="none" stroke="#22d3a5" stroke-width="2" opacity="0.55"/>
+  <circle cx="640" cy="218" r="7" fill="#22d3a5"/>
+  <path d="M640 132v38M640 266v38M554 218h38M688 218h38" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/>
+  <text x="640" y="392" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="21" letter-spacing="10" fill="#22d3a5">PUBLIC-SOURCE RECON</text>
+  <text x="640" y="462" text-anchor="middle" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif" font-size="72" font-weight="800" fill="#dbe4f0"><tspan fill="#22d3a5">Rtx</tspan> OSINT Dashboard</text>
+  <text x="640" y="522" text-anchor="middle" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif" font-size="27" fill="#8b9bb4">Domain · IP · Username · Email · Search Dorks</text>
+  <text x="640" y="574" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="20" fill="#5c6d87">single file · no API keys · built by Rtx</text>
+</svg>
