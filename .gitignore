@@ -1,0 +1,21 @@
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
+
+# Logs and local env
+*.log
+.env
+.env.*
+
+# Dependencies / build output (none needed today, ignored just in case)
+node_modules/
+dist/
+build/
+.cache/
+
+# Exported reports
+rtx-osint-*.md
