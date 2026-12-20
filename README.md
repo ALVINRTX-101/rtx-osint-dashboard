@@ -4,6 +4,8 @@
 
 **by Rtx**
 
+▶️ **[Try it live](https://alvinrtx-101.github.io/rtx-osint-dashboard/)** — no install, runs in your browser.
+
 An all-in-one, public-source OSINT (open-source intelligence) dashboard for
 reconnaissance on **domains, IP addresses, usernames, email addresses**, plus a
 **search-dork generator**. It runs entirely in your browser as a single
